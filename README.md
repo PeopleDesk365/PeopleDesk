@@ -40,9 +40,9 @@ Add these only when a feature needs them:
 
 | Concern | Choice |
 |---|---|
-| Project & dependencies | `uv`, `pyproject.toml`, `uv.lock`, Python 3.13 |
+| Project & dependencies | `uv`, `pyproject.toml`, `uv.lock`, Python 3.14 |
 | API | FastAPI, Pydantic v2, pydantic-settings |
-| Database | Postgres 18 (built-in `uuidv7()` for IDs), SQLAlchemy 2.0 async + asyncpg |
+| Database | Postgres 18 (built-in `uuidv7()` for IDs), SQLAlchemy 2.1 async + asyncpg |
 | Migrations | Alembic, run as `peopledesk_owner` |
 | Logging | structlog, JSON to stdout, PII redaction processor |
 | Quality | ruff (lint + format), pytest + pytest-asyncio against real Postgres |
@@ -75,8 +75,11 @@ app → JSON on stdout → Alloy → Loki → Grafana
 PeopleDesk/
 ├── backend/
 │   ├── app/
-│   │   ├── core/           # config, db session, logging, security
-│   │   ├── models/         # SQLAlchemy models
+│   │   ├── config.py       # settings (later)
+│   │   ├── db.py           # engine + session (later)
+│   │   ├── security.py     # JWT, password hashing (later)
+│   │   ├── logging_config.py  # structlog setup (later)
+│   │   ├── models/         # SQLAlchemy models; base.py holds the declarative Base
 │   │   ├── routers/        # FastAPI routers
 │   │   ├── schemas/        # Pydantic request/response models
 │   │   ├── services/       # business logic
