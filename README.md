@@ -2,7 +2,22 @@
 
 HR portal serving multiple organisations (orgs) from one deployment. Python backend, Postgres, fully Dockerised.
 
-> **Status:** planning. The folder structure exists; there is no application code yet.
+> **Status:** skeleton running. Models and the first migration (tables, grants, RLS) are in; the API serves `/health` and `/docs`; the frontend is a scaffold that shows API health. No auth or business endpoints yet.
+
+## Run locally
+
+```bash
+cp .env.example .env        # then set real passwords
+docker compose up --build
+```
+
+| URL | What |
+|---|---|
+| http://localhost:8000/health | API + database health (`503` if the database is unreachable) |
+| http://localhost:8000/docs | API docs (Swagger UI) |
+| http://localhost:5173 | Frontend |
+
+`docker compose up` starts Postgres, runs migrations once (`migrate` service), then the API and the frontend. Backend code in `backend/app` and frontend code in `frontend/` reload on save. `docker compose down -v` wipes the database.
 
 ## Decisions
 
@@ -25,6 +40,7 @@ We chose this over a schema per org because with separate schemas every migratio
 - Each user belongs to exactly one org (`users.org_id`). Users who work across orgs (e.g. consultants) are not supported for now.
 - The org comes from the token: login finds the user by email, and the token carries `user_id` and `org_id`. There is no subdomain per org.
 - Because login looks users up by email alone, email is unique across all orgs.
+- `users` holds login identity only (no HR data or PII) and sits outside RLS, so login can find a user before the org is known. All HR data lives in RLS-protected tables.
 
 ### Deferred
 
@@ -52,8 +68,10 @@ Add these only when a feature needs them:
 
 | Service | Compose profile | Notes |
 |---|---|---|
-| `api` | default | Multi-stage uv build, non-root user |
 | `db` | default | `postgres:18`. Mount the volume at `/var/lib/postgresql`, not `.../data`; the 18 image moved its data directory |
+| `migrate` | default | One-shot `alembic upgrade head` as the owner role; `api` starts only after it succeeds |
+| `api` | default | Multi-stage uv build, non-root user |
+| `frontend` | dev (`compose.override.yaml`) | Vite dev server on `node:22-slim`; proxies `/api` to `api` |
 | `pgadmin` | `dev` | Server preconfigured via `infra/pgadmin/servers.json`. Never run it in prod |
 | `loki` | `obs` | Single-binary mode, filesystem storage |
 | `alloy` | `obs` | Reads container logs through the Docker socket and pushes them to Loki |
@@ -75,8 +93,9 @@ app → JSON on stdout → Alloy → Loki → Grafana
 PeopleDesk/
 ├── backend/
 │   ├── app/
-│   │   ├── config.py       # settings (later)
-│   │   ├── db.py           # engine + session (later)
+│   │   ├── main.py         # FastAPI app, /health
+│   │   ├── config.py       # settings from env / .env
+│   │   ├── db.py           # engine (app role, subject to RLS)
 │   │   ├── security.py     # JWT, password hashing (later)
 │   │   ├── logging_config.py  # structlog setup (later)
 │   │   ├── models/         # SQLAlchemy models; base.py holds the declarative Base
@@ -84,29 +103,25 @@ PeopleDesk/
 │   │   ├── schemas/        # Pydantic request/response models
 │   │   ├── services/       # business logic
 │   │   └── repositories/   # database access
-│   ├── migrations/         # created by `alembic init` in step 1
-│   └── tests/
-├── frontend/               # later
+│   ├── migrations/         # Alembic; grants + RLS policies are hand-written in each migration
+│   ├── tests/
+│   └── Dockerfile
+├── frontend/               # React 19 + Vite + TypeScript + Astryx (see frontend/README.md)
 ├── infra/
+│   ├── postgres/           # init-roles.sh: creates peopledesk_app on first start
 │   ├── loki/
 │   ├── alloy/
 │   ├── grafana/provisioning/datasources/
 │   └── pgadmin/
-├── compose.yaml            # api + db
-├── compose.override.yaml   # dev: hot reload, ports
+├── compose.yaml            # db, migrate, api
+├── compose.override.yaml   # dev: ports, hot reload, frontend
 └── .env.example
 ```
 
 ## Build order
 
-1. **Skeleton:** `pyproject.toml`, Dockerfile, `compose.yaml` with `api` + `db`, health endpoint, `alembic init`.
+1. ~~**Skeleton:** models, first migration (tables, grants, RLS), Dockerfile, compose (`db`, `migrate`, `api`), `/health`, frontend scaffold.~~ Done.
 2. **pgAdmin** (`dev` profile).
 3. **Logging:** structlog, plus Loki, Alloy and Grafana (`obs` profile).
-4. **Tenancy and auth:** orgs, users, email/password login, JWT, RLS policies, cross-org leak tests.
-5. **Frontend.**
-
-## Open questions
-
-- **Login vs RLS:** login has to find a user by email before the org is known, but RLS hides every row until `app.org_id` is set. Decide in step 4 between:
-  - keeping `users` (login identity only) outside RLS, with all HR data in RLS-protected tables, or
-  - doing the email lookup through a `SECURITY DEFINER` function.
+4. **Tenancy and auth:** self-serve signup (org + owner), email/password login, JWT, per-request org context, cross-org leak tests.
+5. **Frontend:** login and the first HR screens.
