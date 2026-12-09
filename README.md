@@ -16,6 +16,7 @@ docker compose up --build
 | http://localhost:8000/health | API + database health (`503` if the database is unreachable) |
 | http://localhost:8000/docs | API docs (Swagger UI) |
 | http://localhost:5173 | Frontend |
+| http://localhost:5050 | pgAdmin (no login; enter the DB password on first connect) |
 
 `docker compose up` starts Postgres, runs migrations once (`migrate` service), then the API and the frontend. Backend code in `backend/app` and frontend code in `frontend/` reload on save. `docker compose down -v` wipes the database.
 
@@ -72,7 +73,7 @@ Add these only when a feature needs them:
 | `migrate` | default | One-shot `alembic upgrade head` as the owner role; `api` starts only after it succeeds |
 | `api` | default | Multi-stage uv build, non-root user |
 | `frontend` | dev (`compose.override.yaml`) | Vite dev server on `node:22-slim`; proxies `/api` to `api` |
-| `pgadmin` | `dev` | Server preconfigured via `infra/pgadmin/servers.json`. Never run it in prod |
+| `pgadmin` | dev (`compose.override.yaml`) | `127.0.0.1:5050`, desktop mode. Two servers preconfigured via `infra/pgadmin/servers.json`: owner, and app role (RLS applies). Never run it in prod |
 | `loki` | `obs` | Single-binary mode, filesystem storage |
 | `alloy` | `obs` | Reads container logs through the Docker socket and pushes them to Loki |
 | `grafana` | `obs` | Loki data source provisioned from a file |
@@ -121,7 +122,7 @@ PeopleDesk/
 ## Build order
 
 1. ~~**Skeleton:** models, first migration (tables, grants, RLS), Dockerfile, compose (`db`, `migrate`, `api`), `/health`, frontend scaffold.~~ Done.
-2. **pgAdmin** (`dev` profile).
+2. ~~**pgAdmin**~~ Done.
 3. **Logging:** structlog, plus Loki, Alloy and Grafana (`obs` profile).
 4. **Tenancy and auth:** self-serve signup (org + owner), email/password login, JWT, per-request org context, cross-org leak tests.
 5. **Frontend:** login and the first HR screens.

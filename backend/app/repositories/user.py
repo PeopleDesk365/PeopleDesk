@@ -1,0 +1,18 @@
+from typing import Any, ClassVar
+from uuid import UUID
+
+from app.models import User, UserRole
+from app.repositories.base import BaseRepository
+
+
+class UserRepository(BaseRepository[User]):
+    # users is outside RLS: get_all returns users from every org. Never expose it to clients.
+    model = User
+    soft_delete_values: ClassVar[dict[str, Any]] = {"is_active": False}
+
+    async def create(  # type: ignore[override]  # narrower, typed signature on purpose
+        self, *, org_id: UUID, email: str, password_hash: str, role: UserRole
+    ) -> User:
+        return await super().create(
+            org_id=org_id, email=email, password_hash=password_hash, role=role
+        )

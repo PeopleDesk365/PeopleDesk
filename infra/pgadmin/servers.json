@@ -1,0 +1,22 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "PeopleDesk (owner)",
+      "Group": "PeopleDesk",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "peopledesk",
+      "Username": "peopledesk_owner",
+      "SSLMode": "prefer"
+    },
+    "2": {
+      "Name": "PeopleDesk (app, RLS)",
+      "Group": "PeopleDesk",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "peopledesk",
+      "Username": "peopledesk_app",
+      "SSLMode": "prefer"
+    }
+  }
+}
