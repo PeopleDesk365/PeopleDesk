@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     peopledesk_app_password: SecretStr
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    # Signs access tokens; the app won't start without one at least 32 characters long.
+    jwt_secret: SecretStr = Field(min_length=32)
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
 
     @property
     def owner_database_url(self) -> URL:
