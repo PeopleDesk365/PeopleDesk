@@ -4,7 +4,7 @@ React 19 + Vite + TypeScript, UI built with [Astryx](https://github.com/facebook
 
 ## Run
 
-With the rest of the stack (from the repo root): `docker compose up`, then open http://localhost:5173.
+With the rest of the stack (from the repo root): `docker compose up`, then open http://localhost:3000.
 
 On the host instead (backend still in Docker): `npm install && npm run dev`.
 

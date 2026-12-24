@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: 3000,
+    strictPort: true, // fail loudly instead of silently moving to another port
     proxy: {
       // Browser calls /api/*; Vite forwards to the backend without the /api prefix.
       // In compose the backend is http://api:8000; running Vite on the host it is localhost.

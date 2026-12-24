@@ -1,0 +1,53 @@
+{
+  "name": "peopledesk",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "font",
+      "value": "system",
+      "source": "dial"
+    },
+    {
+      "thing": "spacing",
+      "value": "roomy",
+      "source": "dial"
+    },
+    {
+      "thing": "corners",
+      "value": "round",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#000000",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "surfaces",
+      "value": "raised",
+      "source": "dial"
+    },
+    {
+      "thing": "accent",
+      "value": "#0071e3",
+      "source": "dial"
+    },
+    {
+      "thing": "headings",
+      "value": "bold",
+      "source": "dial",
+      "axis": "weight"
+    },
+    {
+      "thing": "background-color",
+      "value": "#5ea6ed",
+      "source": "property",
+      "on": "progress-bar-fill",
+      "mode": "dark"
+    }
+  ],
+  "lifted": [],
+  "palette": "26821c5d3d6bc7909f27cce6eecbf353c2cdb47c07cfacf25a1dc747f498a0af"
+}
