@@ -15,7 +15,7 @@ docker compose up --build
 |---|---|
 | http://localhost:8000/health | API + database health (`503` if the database is unreachable) |
 | http://localhost:8000/docs | API docs (Swagger UI) |
-| http://localhost:5173 | Frontend |
+| http://localhost:3000 | Frontend |
 | http://localhost:5050 | pgAdmin (no login; enter the DB password on first connect) |
 
 `docker compose up` starts Postgres, runs migrations once (`migrate` service), then the API and the frontend. Backend code in `backend/app` and frontend code in `frontend/` reload on save. `docker compose down -v` wipes the database.
