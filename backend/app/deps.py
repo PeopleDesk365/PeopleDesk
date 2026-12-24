@@ -7,6 +7,7 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal
+from app.models import UserRole
 from app.security import AccessClaims, decode_access_token
 
 # auto_error=False: a missing header gets our 401, not FastAPI's 403.
@@ -24,6 +25,14 @@ async def current_user(
             "Not authenticated",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return claims
+
+
+async def require_hr_admin(
+    claims: Annotated[AccessClaims, Depends(current_user)],
+) -> AccessClaims:
+    if claims.role not in (UserRole.OWNER, UserRole.HR_ADMIN):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
     return claims
 
 
