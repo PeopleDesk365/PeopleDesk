@@ -4,6 +4,12 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
 
+  # Sees new migration files without a rebuild (new dependencies still need --build).
+  migrate:
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
+
   api:
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     environment:
