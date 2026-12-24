@@ -1,5 +1,41 @@
-/* Order matters: reset -> component styles -> theme token overrides */
-@import '@astryxdesign/theme-neutral/fonts.css';
+/* Order matters: reset -> component styles. The theme's own stylesheets come from
+   src/astryx-themes.ts, imported right after this file in main.tsx. */
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
-@import '@astryxdesign/theme-neutral/theme.css';
+
+/* Page change (App.tsx wraps the routes in <ViewTransition default="page">): the old page
+   fades out and recedes slightly, then the new one fades in and settles to full size.
+   The rest of the screen (the snow) swaps instantly, so it keeps falling instead of freezing. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(.page) {
+  animation: page-out 250ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(.page) {
+  animation: page-in 400ms cubic-bezier(0.25, 0.1, 0.25, 1) 100ms both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) {
+    animation: none;
+  }
+}

@@ -1,40 +1,25 @@
-import { useEffect, useState } from 'react'
-import { Center } from '@astryxdesign/core/Center'
-import { Heading } from '@astryxdesign/core/Heading'
-import { HStack } from '@astryxdesign/core/HStack'
-import { StatusDot } from '@astryxdesign/core/StatusDot'
-import { Text } from '@astryxdesign/core/Text'
-import { VStack } from '@astryxdesign/core/VStack'
-
-type ApiStatus = 'checking' | 'ok' | 'down'
-
-const STATUS = {
-  checking: { variant: 'neutral', label: 'Checking API…' },
-  ok: { variant: 'success', label: 'API and database are up' },
-  down: { variant: 'error', label: 'API or database unreachable' },
-} as const
+import { ViewTransition } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import Backdrop from './Backdrop'
+import Landing from './pages/Landing'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
 
 export default function App() {
-  const [status, setStatus] = useState<ApiStatus>('checking')
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => setStatus(res.ok ? 'ok' : 'down'))
-      .catch(() => setStatus('down'))
-  }, [])
-
-  const { variant, label } = STATUS[status]
-
   return (
-    <Center minHeight="100vh" padding={4}>
-      <VStack gap={2} hAlign="center">
-        <Heading level={1}>PeopleDesk</Heading>
-        <Text color="secondary">HR portal</Text>
-        <HStack gap={1} vAlign="center">
-          <StatusDot variant={variant} label={label} />
-          <Text type="supporting">{label}</Text>
-        </HStack>
-      </VStack>
-    </Center>
+    <>
+      {/* Outside the transition, so the snow keeps falling while pages change. */}
+      <Backdrop />
+      {/* Router navigations run as React transitions, so every page change animates
+          (the "page" class is styled in index.css). */}
+      <ViewTransition default="page">
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ViewTransition>
+    </>
   )
 }
