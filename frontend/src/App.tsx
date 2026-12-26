@@ -1,3 +1,4 @@
+import AccessDemo from './pages/AccessDemo'
 import { ViewTransition } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import Backdrop from './Backdrop'
@@ -14,6 +15,7 @@ export default function App() {
           (the "page" class is styled in index.css). */}
       <ViewTransition default="page">
         <Routes>
+          <Route path="/rbac" element={<AccessDemo />} />
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />

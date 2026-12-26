@@ -109,3 +109,22 @@ function refresh(): Promise<boolean> {
   })
   return refreshing
 }
+
+export type Access = Me & { permissions: string[] }
+
+export async function protectedRequest<T>(path: string, body?: {role: 'employee' | 'hr_admin'}): Promise<T> {
+  const expired = new ApiError(401, 'Please log in again.')
+  if (!accessToken && !(await refresh())) throw expired
+  const send = () => request<T>('/rbac' + path, {
+    method: body ? 'PATCH' : 'GET', body, token: accessToken!,
+  })
+  try {
+    return await send()
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) throw error
+    if (!(await refresh())) throw expired
+    // Never replay a role change automatically.
+    if (body) throw new ApiError(409, 'Session updated. Review access before retrying.')
+    return send()
+  }
+}
