@@ -39,3 +39,109 @@
     animation: none;
   }
 }
+
+/* Public landing page */
+.pd-home {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.pd-home :is(header, footer), .pd-home header nav, .pd-home footer nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(.75rem, 3vw, 2rem);
+  flex-wrap: wrap;
+}
+.pd-home :is(header, footer) {
+  padding: 1.5rem 6%;
+}
+.pd-home header { position: absolute; inset: 0 0 auto; z-index: 1 }
+.pd-home :is(header, footer) > a {
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.pd-home a[href^="#"], .pd-home footer a {
+  color: inherit;
+  text-decoration: none;
+}
+.pd-home a[href^="#"]:hover, .pd-home footer a:hover {
+  color: var(--color-text-secondary);
+}
+.pd-home :is(a, button):focus-visible { outline: .14rem solid currentColor; outline-offset: .35rem }
+.pd-home h1, .pd-home h2 {
+  font-size: clamp(2rem, 5vw, 4.7rem);
+  line-height: 1.08;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.pd-home h1 { font-size: clamp(2.1rem, 6.6vw, 5.9rem) }
+.pd-home .astryx-text {
+  max-width: 38rem;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.pd-band, .pd-stage {
+  min-height: 55svh;
+  padding: 5rem 7%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2rem;
+}
+.pd-intro { padding: 4rem 5% 0 }
+.pd-home .pd-intro h2 { font-size: clamp(1.75rem, 3vw, 3rem) }
+.pd-stage { max-width: 90rem; margin: auto; align-items: stretch }
+.pd-stage nav { display: grid; gap: 1.25rem; justify-items: start }
+.pd-stage button {
+  font: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: start;
+  font-weight: 650;
+  font-size: clamp(1.6rem, 3.5vw, 3.4rem);
+  letter-spacing: -.045em;
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.pd-stage button:is(:hover, [aria-pressed=true]) { color: var(--color-text-primary) }
+.pd-stage button[aria-pressed=true] { font-weight: 800 }
+.pd-stage h2 { font-size: clamp(1.65rem, 3vw, 2.75rem) }
+.pd-stage article { min-height: 11rem }
+@media (min-width: 48rem) {
+  .pd-stage { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 6% }
+  .pd-stage article { min-height: 0 }
+}
+@media (min-width: 48rem) and (min-height: 32rem) and (prefers-reduced-motion: no-preference) {
+  .pd-home #features { height: 245vh }
+  .pd-stage { position: sticky; top: 0; height: 100vh }
+}
+@keyframes pd-enter {
+  from { opacity: 0; transform: translateY(.8rem) }
+}
+@keyframes pd-brighten {
+  from { color: var(--color-text-secondary) }
+  to { color: var(--color-text-primary) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pd-home h1 { animation: pd-enter .55s ease-out both }
+  .pd-stage article > * { animation: pd-enter .3s ease-out both }
+  .pd-stage button { transition: color .25s, transform .25s }
+  .pd-stage button[aria-pressed=true] { transform: translateX(.4rem) }
+  @supports (animation-timeline: view()) {
+    .pd-intro h2 {
+      animation: pd-brighten linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    .pd-band > * {
+      animation: pd-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
