@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import engine
-from app.routers import auth
+from app.routers import auth, departments
 
 
 @asynccontextmanager
@@ -19,6 +19,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="PeopleDesk API", lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(departments.router)
 
 
 @app.exception_handler(RequestValidationError)

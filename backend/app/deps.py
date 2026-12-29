@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, status
@@ -7,6 +7,7 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal
+from app.models import UserRole
 from app.security import AccessClaims, decode_access_token
 
 # auto_error=False: a missing header gets our 401, not FastAPI's 403.
@@ -42,3 +43,17 @@ async def tenant_session(
             )
 
         yield session
+
+
+def require_roles(
+    *roles: UserRole,
+) -> Callable[..., Coroutine[Any, Any, AccessClaims]]:
+    """Dependency factory: allows only users whose role is in `roles` (otherwise 403)."""
+    allowed = frozenset(roles)
+
+    async def _check(claims: Annotated[AccessClaims, Depends(current_user)]) -> AccessClaims:
+        if claims.role not in allowed:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        return claims
+
+    return _check
