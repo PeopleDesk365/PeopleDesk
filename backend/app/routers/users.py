@@ -8,7 +8,7 @@ from app.db import get_session
 from app.deps import current_user
 from app.schemas.user import CreateUserRequest, UserResponse
 from app.security import AccessClaims
-import app.user as user_service
+import app.services.user as user_service
 from app.models import UserRole
 from app.schemas.user import (
     CreateUserRequest,
