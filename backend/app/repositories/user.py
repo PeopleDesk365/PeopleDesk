@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.models import User, UserRole
+from app.models import Role, User, UserRole
 from app.repositories.base import BaseRepository
 
 
@@ -15,8 +15,11 @@ class UserRepository(BaseRepository[User]):
     async def create(  # type: ignore[override]  # narrower, typed signature on purpose
         self, *, org_id: UUID, email: str, password_hash: str, role: UserRole
     ) -> User:
+        assigned_role = (
+            await self.session.scalars(select(Role).where(Role.name == role.value))
+        ).one()
         return await super().create(
-            org_id=org_id, email=email, password_hash=password_hash, role=role
+            org_id=org_id, email=email, password_hash=password_hash, assigned_role=assigned_role
         )
 
     async def get_by_email(self, email: str) -> User | None:

@@ -5,7 +5,8 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Org, User
+from app.models import Org, Role, User
+from app.security import decode_access_token
 
 
 @pytest.fixture
@@ -67,3 +68,26 @@ async def test_signup_rejects_invalid_input(client: AsyncClient, valid: dict[str
     for payload in cases:
         res = await client.post("/auth/signup", json=payload)
         assert res.status_code == 422, payload
+
+
+async def test_owner_role_survives_login_and_refresh(
+    client: AsyncClient, valid: dict[str, str], session: AsyncSession
+) -> None:
+    signup = await client.post("/auth/signup", json=valid)
+    assert signup.status_code == 201
+    name = await session.scalar(
+        select(Role.name).join(User, User.role_id == Role.id).where(User.id == signup.json()["id"])
+    )
+    assert name == "owner"
+
+    login = await client.post(
+        "/auth/login", json={"email": valid["email"], "password": valid["password"]}
+    )
+    assert login.status_code == 200
+    refresh = await client.post(
+        "/auth/refresh", json={"refresh_token": login.json()["refresh_token"]}
+    )
+    assert refresh.status_code == 200
+    for response in (login, refresh):
+        claims = decode_access_token(response.json()["access_token"])
+        assert claims is not None and claims.role.value == "owner"

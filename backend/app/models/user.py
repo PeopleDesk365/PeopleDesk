@@ -2,10 +2,11 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, UniqueConstraint, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint, true
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+from app.models.role import Role
 
 
 class UserRole(StrEnum):
@@ -24,14 +25,12 @@ class User(Base):
     org_id: Mapped[UUID] = mapped_column(ForeignKey("orgs.id"))
     email: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
-    role: Mapped[UserRole] = mapped_column(
-        Enum(
-            UserRole,
-            name="user_role",
-            native_enum=False,
-            create_constraint=True,
-            values_callable=lambda e: [m.value for m in e],
-        )
-    )
+    role_id: Mapped[UUID] = mapped_column(ForeignKey("roles.id"))
+    assigned_role: Mapped[Role] = relationship(lazy="joined")
     is_active: Mapped[bool] = mapped_column(server_default=true())
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def role(self) -> UserRole:
+        """Keep the existing API and JWT role names."""
+        return UserRole(self.assigned_role.name)
