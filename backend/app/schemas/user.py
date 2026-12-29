@@ -1,13 +1,10 @@
 
-from typing import Annotated
+from typing import Annotated,Self
 from uuid import UUID
 from datetime import datetime
-
-from pydantic import AfterValidator, EmailStr, Field, SecretStr,BaseModel
-
+from pydantic import AfterValidator, EmailStr, Field, SecretStr,BaseModel,model_validator
 from app.models import UserRole
 from app.schemas.base import RequestBase, ResponseBase
-
 
 # Normalize email to lowercase before database insertion.
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
@@ -36,3 +33,19 @@ class UserListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class UpdateUserRequest(BaseModel):
+    email: EmailStr | None = None
+    role: UserRole | None = None
+
+    @model_validator(mode="after")
+    def validate_fields(self) -> Self:
+        if self.email is None and self.role is None:
+            raise ValueError("At least one field (email or role) must be provided")
+
+        return self  
+
+
+class UpdateUserStatusRequest(BaseModel):
+    is_active: bool    

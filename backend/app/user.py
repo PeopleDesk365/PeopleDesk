@@ -6,6 +6,7 @@ from app.models import OrgStatus, User, UserRole
 from app.repositories.org import OrgRepository
 from app.repositories.user import UserRepository
 from app.schemas.user import CreateUserRequest
+from app.schemas.user import UpdateUserRequest
 from app.security import AccessClaims, hash_password
 
 
@@ -222,3 +223,146 @@ async def get_user_by_id(
         raise UserNotFound
 
     return requested_user
+
+
+class UserUpdateForbidden(Exception):
+    """The current user cannot update the requested account."""
+
+class UserEmailAlreadyExists(Exception):
+    pass
+
+
+class UserUpdateForbidden(Exception):
+    pass
+
+
+async def update_user(
+    session: AsyncSession,
+    claims: AccessClaims,
+    user_id: UUID,
+    data: UpdateUserRequest,
+):
+    # Only Owner and HR Admin can update users
+    if claims.role not in (UserRole.OWNER, UserRole.HR_ADMIN):
+        raise UserUpdateForbidden()
+
+    repository = UserRepository(session)
+
+    # Verify the requesting user is active and belongs to this org
+    current_user = await repository.get(claims.user_id)
+
+    if (
+        current_user is None
+        or not current_user.is_active
+        or current_user.org_id != claims.org_id
+    ):
+        raise UserUpdateForbidden()
+
+    # Get target user
+    target_user = await repository.get(user_id)
+
+    if target_user is None or target_user.org_id != claims.org_id:
+        raise UserNotFound()
+
+    # Prevent changes to an Owner account
+    if target_user.role == UserRole.OWNER:
+        raise UserUpdateForbidden()
+
+    # HR Admin cannot change their own role
+    if (
+        claims.role == UserRole.HR_ADMIN
+        and target_user.id == claims.user_id
+        and data.role is not None
+    ):
+        raise UserUpdateForbidden()
+
+    # Role validation
+    if data.role is not None:
+        if data.role not in (UserRole.EMPLOYEE, UserRole.HR_ADMIN):
+            raise UserUpdateForbidden()
+
+    update_values = {}
+
+    if data.email is not None:
+        email = str(data.email).lower()
+
+        existing_user = await repository.get_by_email(email)
+
+        if existing_user is not None and existing_user.id != user_id:
+            raise UserEmailAlreadyExists()
+
+        update_values["email"] = email
+
+    if data.role is not None:
+        update_values["role"] = data.role
+
+    if not update_values:
+        raise UserUpdateForbidden()
+
+    updated_user = await repository.update(user_id, **update_values)
+
+    await session.commit()
+    await session.refresh(updated_user)
+
+    return updated_user   
+
+
+
+class UserDeleteForbidden(Exception):
+    pass
+
+
+async def delete_user(
+    session: AsyncSession,
+    claims: AccessClaims,
+    user_id: UUID,
+):
+    # Only Owner and HR Admin can delete users
+    if claims.role not in (UserRole.OWNER, UserRole.HR_ADMIN):
+        raise UserDeleteForbidden()
+
+    repository = UserRepository(session)
+
+    # Verify logged-in user
+    current_user = await repository.get(claims.user_id)
+
+    if (
+        current_user is None
+        or not current_user.is_active
+        or current_user.org_id != claims.org_id
+    ):
+        raise UserDeleteForbidden()
+
+    # Find target user
+    target_user = await repository.get(user_id)
+
+    if (
+        target_user is None
+        or not target_user.is_active
+        or target_user.org_id != claims.org_id
+    ):
+        raise UserNotFound()
+
+    # Owner account cannot be deleted
+    if target_user.role == UserRole.OWNER:
+        raise UserDeleteForbidden()
+
+    # Cannot delete own account
+    if target_user.id == claims.user_id:
+        raise UserDeleteForbidden()
+
+    # HR Admin can delete Employee accounts only
+    if (
+        claims.role == UserRole.HR_ADMIN
+        and target_user.role != UserRole.EMPLOYEE
+    ):
+        raise UserDeleteForbidden()
+
+    # Soft delete using existing is_active field
+    await repository.delete(user_id)
+
+    await session.commit()
+
+    return {
+        "message": "User deleted successfully"
+    }

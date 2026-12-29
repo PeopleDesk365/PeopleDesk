@@ -15,6 +15,8 @@ from app.schemas.user import (
     UserListResponse,
     UserResponse,
 )
+from app.schemas.user import UpdateUserRequest
+
 router = APIRouter(
     prefix="/users",
     tags=["users"],
@@ -143,3 +145,63 @@ async def get_user_by_id(
         ) from None
 
     return UserResponse.model_validate(user)
+
+
+@router.patch("/{user_id}", response_model=UserResponse)
+async def update_user(
+    user_id: UUID,
+    data: UpdateUserRequest,
+    session: AsyncSession = Depends(get_session),
+    claims: AccessClaims = Depends(current_user),
+):
+    try:
+        return await user_service.update_user(
+            session=session,
+            claims=claims,
+            user_id=user_id,
+            data=data,
+        )
+
+    except user_service.UserEmailAlreadyExists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already exists",
+        )
+
+    except user_service.UserNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    except user_service.UserUpdateForbidden:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not allowed to update this user",
+        )
+
+
+@router.delete("/{user_id}")
+async def delete_user(
+    user_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    claims: AccessClaims = Depends(current_user),
+):
+    try:
+        return await user_service.delete_user(
+            session=session,
+            claims=claims,
+            user_id=user_id,
+        )
+
+    except user_service.UserNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    except user_service.UserDeleteForbidden:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not allowed to delete this user",
+        )    
