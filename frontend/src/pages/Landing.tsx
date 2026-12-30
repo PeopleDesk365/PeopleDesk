@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { VStack, HStack } from '@astryxdesign/core/Layout'
 import { Center } from '@astryxdesign/core/Center'
 import { Text, Heading } from '@astryxdesign/core/Text'
@@ -6,21 +5,11 @@ import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { rtlStyles } from '@astryxdesign/core/utils'
 import { ArrowRightIcon } from '@heroicons/react/20/solid'
-import { logout, me, type Me } from '../api'
+import { useAuth, usePermission } from '../auth/useAuth'
 
-// From the centered-hero template: text only (its picture is left out), centered in the viewport.
 export default function Landing() {
-  // undefined while checking, null when signed out.
-  const [user, setUser] = useState<Me | null | undefined>(undefined)
-
-  useEffect(() => {
-    me().then(setUser)
-  }, [])
-
-  const handleLogout = async () => {
-    await logout().catch(() => undefined) // signed out locally even if the server is unreachable
-    setUser(null)
-  }
+  const { user, signOut } = useAuth()
+  const canListRoles = usePermission('roles.list')
 
   return (
     <Center role="main" axis="both" padding={6} minHeight="100vh">
@@ -54,7 +43,8 @@ export default function Landing() {
             <Text type="supporting" color="secondary">
               Signed in as {user.email}
             </Text>
-            <Button label="Log out" variant="secondary" onClick={handleLogout} />
+            {canListRoles && <Button label="View assignable roles" href="/roles" variant="primary" />}
+            <Button label="Log out" variant="secondary" onClick={signOut} />
           </VStack>
         )}
       </VStack>

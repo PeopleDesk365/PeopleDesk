@@ -1,5 +1,7 @@
 import { ViewTransition } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { AuthProvider, ProtectedRoute } from './auth/AuthProvider'
+import Roles from './pages/Roles'
 import Backdrop from './Backdrop'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -14,7 +16,12 @@ export default function App() {
           (the "page" class is styled in index.css). */}
       <ViewTransition default="page">
         <Routes>
-          <Route path="/" element={<Landing />} />
+          <Route element={<AuthProvider />}>
+            <Route path="/" element={<Landing />} />
+            <Route element={<ProtectedRoute permission="roles.list" />}>
+              <Route path="/roles" element={<Roles />} />
+            </Route>
+          </Route>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="*" element={<Navigate to="/" replace />} />

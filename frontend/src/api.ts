@@ -15,7 +15,11 @@ export class ApiError extends Error {
   }
 }
 
+export type Permission = 'roles.list' | 'users.create' | 'users.assign_hr_admin'
+export type AssignableRole = { id: string; name: 'employee' | 'hr_admin' }
+
 export type Me = {
+  permissions: Permission[]
   id: string
   org_id: string
   email: string
@@ -80,16 +84,26 @@ export async function logout(): Promise<void> {
   }
 }
 
-/** The signed-in user, or null when nobody is signed in. */
-export async function me(): Promise<Me | null> {
-  if (!accessToken && !(await refresh())) return null
+// Only retry reads. A second 401 is handled by the session provider.
+async function read<T>(path: string): Promise<T> {
+  if (!accessToken && !(await refresh())) throw new ApiError(401, 'Please log in.')
+  const token = accessToken!
   try {
-    return await request<Me>('/auth/me', { token: accessToken! })
+    return await request<T>(path, { token })
   } catch (error) {
-    // The access token expired (15 minutes): refresh once and try again.
-    if (!(error instanceof ApiError && error.status === 401) || !(await refresh())) return null
-    return request<Me>('/auth/me', { token: accessToken! })
+    if (!(error instanceof ApiError && error.status === 401)) throw error
+    if (token === accessToken && !(await refresh())) throw error
+    if (!accessToken) throw error
+    return request<T>(path, { token: accessToken })
   }
+}
+
+export function me() {
+  return read<Me>('/auth/me')
+}
+
+export function listRoles() {
+  return read<AssignableRole[]>('/roles')
 }
 
 function refresh(): Promise<boolean> {
@@ -97,11 +111,16 @@ function refresh(): Promise<boolean> {
     const refreshToken = localStorage.getItem(REFRESH_KEY)
     if (!refreshToken) return false
     try {
-      keep(await request<Tokens>('/auth/refresh', { method: 'POST', body: { refresh_token: refreshToken } }))
+      const tokens = await request<Tokens>('/auth/refresh', {
+        method: 'POST', body: { refresh_token: refreshToken },
+      })
+      if (localStorage.getItem(REFRESH_KEY) !== refreshToken) return false
+      keep(tokens)
       return true
     } catch (error) {
       // Only the server saying no ends the session; a network blip keeps the token.
-      if (error instanceof ApiError && error.status === 401) forget()
+      if (!(error instanceof ApiError && error.status === 401)) throw error
+      if (localStorage.getItem(REFRESH_KEY) === refreshToken) forget()
       return false
     }
   })().finally(() => {
