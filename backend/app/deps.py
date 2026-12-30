@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, status
@@ -7,6 +7,7 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal
+from app.permissions import Permission, permissions_for
 from app.security import AccessClaims, decode_access_token
 
 # auto_error=False: a missing header gets our 401, not FastAPI's 403.
@@ -25,6 +26,21 @@ async def current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return claims
+
+
+def require_permission(
+    permission: Permission,
+) -> Callable[..., Coroutine[Any, Any, AccessClaims]]:
+    """Check the verified JWT role without loading the user again."""
+
+    async def check(
+        claims: Annotated[AccessClaims, Depends(current_user)],
+    ) -> AccessClaims:
+        if permission not in permissions_for(claims.role):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Permission denied")
+        return claims
+
+    return check
 
 
 async def tenant_session(

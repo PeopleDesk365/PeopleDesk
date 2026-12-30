@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import current_user
+from app.permissions import permissions_for
 from app.repositories.user import UserRepository
 from app.schemas.auth import (
     LoginRequest,
@@ -68,6 +69,17 @@ async def me(
     claims: Annotated[AccessClaims, Depends(current_user)], session: Session
 ) -> MeResponse:
     user = await UserRepository(session).get(claims.user_id)
-    if user is None:
+    if user is None or not user.is_active or user.org_id != claims.org_id:
         raise _unauthorized("Not authenticated")
-    return MeResponse.model_validate(user)
+    if user.role != claims.role:
+        # The frontend retries /me once after refreshing a stale access token.
+        raise _unauthorized("Role changed, refresh access token")
+    return MeResponse(
+        id=user.id,
+        org_id=user.org_id,
+        email=user.email,
+        role=user.role,
+        permissions=sorted(permissions_for(claims.role)),
+        created_at=user.created_at,
+        updated_at=user.updated_at,
+    )

@@ -4,6 +4,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, StringConstraints
 
 from app.models import UserRole
+from app.permissions import Permission
 from app.schemas.base import RequestBase, ResponseBase
 
 # users.email has CHECK (email = lower(email)) and is unique across all orgs.
@@ -50,3 +51,4 @@ class MeResponse(ResponseBase):
     org_id: UUID
     email: str
     role: UserRole
+    permissions: list[Permission]
