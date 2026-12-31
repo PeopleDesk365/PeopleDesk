@@ -57,6 +57,7 @@ class BaseRepository[ModelT: Base]:
         for field, value in values.items():
             setattr(obj, field, value)
         await self.session.flush()
+        await self.session.refresh(obj)
         return obj
 
     async def delete(self, obj_id: UUID) -> ModelT | None:
